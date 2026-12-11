@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fruit Pop</title>
+<meta name="claude:search" content="A colorful fruit match-3 puzzle game. Swap neighbouring fruits to line up three or more, build combos, use hint and hammer boosters, and clear levels with rising difficulty. Has sound effects and smooth animations. Similar to Candy Crush.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#fff3e0;--bg2:#ffd9b0;--fg:#3b1f2b;--mut:#8a5a44;--card:#ffffffcc;--c1:#ffffff99;--c2:#ffe9cf99;--ac:#e8442f;--ac2:#ff9f1c;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a1233;--bg2:#4a1d4f;--fg:#fdf0f5;--mut:#d3a7c4;--card:#3a1a44cc;--c1:#ffffff14;--c2:#ffffff0a}}
+:root[data-theme="dark"]{--bg:#2a1233;--bg2:#4a1d4f;--fg:#fdf0f5;--mut:#d3a7c4;--card:#3a1a44cc;--c1:#ffffff14;--c2:#ffffff0a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,var(--bg),var(--bg2));color:var(--fg);font-family:"Fredoka",ui-rounded,system-ui,sans-serif;display:flex;justify-content:center;user-select:none}
+main{width:100%;max-width:480px;padding:14px 14px 22px;display:flex;flex-direction:column;gap:12px}
+.hud{display:flex;gap:8px;align-items:stretch}
+.pill{background:var(--card);border-radius:16px;padding:6px 12px;text-align:center;min-width:70px}
+.pill b{display:block;font-size:1.4rem;line-height:1.1}.pill span{font-size:.75rem;color:var(--mut)}
+.goal{flex:1;background:var(--card);border-radius:16px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;gap:6px;font-size:.85rem;color:var(--mut)}
+.bar{height:12px;border-radius:8px;background:var(--c1);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac2),var(--ac));border-radius:8px;transition:width .4s}
+#board{position:relative;width:100%;aspect-ratio:1;border-radius:20px;container-type:inline-size;touch-action:none;overflow:hidden;background:conic-gradient(var(--c1) 25%,var(--c2) 0 50%,var(--c1) 0 75%,var(--c2) 0) 0 0/28.5714% 28.5714%;box-shadow:0 8px 28px #0003}
+.t{position:absolute;left:0;top:0;width:14.2857%;height:14.2857%;transition:transform .3s cubic-bezier(.3,1.35,.5,1)}
+.f{display:grid;place-items:center;width:100%;height:100%;font-size:calc(100cqw/7*.64);transition:transform .15s;filter:drop-shadow(0 3px 2px #0003)}
+.t.sel .f{transform:scale(1.22) rotate(-6deg)}
+.t.pop .f{animation:pop .28s forwards}
+.t.hint .f{animation:wig .5s 3}
+.t.shake .f{animation:wig .25s 1}
+.ham .t{cursor:crosshair}.ham{outline:3px dashed var(--ac)}
+@keyframes pop{35%{transform:scale(1.35) rotate(10deg)}100%{transform:scale(0) rotate(-40deg);opacity:0}}
+@keyframes wig{25%{transform:rotate(-14deg) scale(1.1)}75%{transform:rotate(14deg) scale(1.1)}}
+.fl{position:absolute;font-weight:700;font-size:1.3rem;color:#fff;text-shadow:0 2px 4px #000a;pointer-events:none;animation:fl .9s forwards;transform:translate(-50%,-50%)}
+@keyframes fl{to{transform:translate(-50%,-190%);opacity:0}}
+.row{display:flex;gap:8px}
+.b{flex:1;border:0;border-radius:14px;padding:12px 6px;font:600 1rem "Fredoka",system-ui,sans-serif;background:var(--card);color:var(--fg);cursor:pointer;transition:transform .1s}
+.b:active{transform:scale(.95)}.b.go{background:linear-gradient(180deg,var(--ac2),var(--ac));color:var(--on);font-size:1.15rem}
+.b:disabled{opacity:.45}.b[aria-pressed=true]{outline:3px solid var(--ac)}
+.b:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+#ov{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+#ov.on{display:flex}
+.card{background:var(--bg);border-radius:24px;padding:24px 20px;width:100%;max-width:340px;text-align:center;display:flex;flex-direction:column;gap:12px;animation:in .35s cubic-bezier(.3,1.4,.5,1)}
+@keyframes in{from{transform:scale(.7);opacity:0}}
+.card h2{margin:0;font-size:1.9rem}.card p{margin:0;color:var(--mut)}
+.stars{font-size:2.4rem;letter-spacing:4px}.stars s{text-decoration:none;opacity:.25;filter:grayscale(1)}
+.stars span{display:inline-block;animation:st .5s backwards}
+@keyframes st{from{transform:scale(0) rotate(-90deg)}}
+.lv{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:120px;overflow:auto}
+.lv button{width:42px;height:42px;border-radius:12px;border:0;font:600 1rem "Fredoka",system-ui,sans-serif;background:var(--card);color:var(--fg);cursor:pointer}
+@media (prefers-reduced-motion:reduce){.t,.f,.card{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="hud">
+    <div class="pill"><b id="lv">1</b><span>Level</span></div>
+    <div class="goal"><div><b id="sc" style="color:var(--fg);font-size:1.15rem">0</b> / <span id="tg">0</span></div><div class="bar"><i id="pb"></i></div></div>
+    <div class="pill"><b id="mv">0</b><span>Moves</span></div>
+  </div>
+  <div id="board" aria-label="Fruit board"></div>
+  <div class="row">
+    <button class="b" id="hint">💡 Hint</button>
+    <button class="b" id="ham">🔨 Hammer <span id="hc">3</span></button>
+    <button class="b" id="snd" aria-pressed="true">🔊</button>
+    <button class="b" id="menu">☰</button>
+  </div>
+</main>
+<div id="ov"><div class="card" id="card"></div></div>
+<script>
+(function(){
+var F=['🍎','🍌','🍇','🍊','🍓','🍉'],S=7,SC=[523,587,659,784,880,1047,1175,1319];
+var board=document.getElementById('board'),ov=document.getElementById('ov'),card=document.getElementById('card');
+var lvl=1,unlocked=1,grid=[],score=0,moves=0,target=0,types=4,hammer=0,busy=true,sel=null,hamMode=false,sound=true,start=null,ac=null,id=0;
+try{unlocked=+localStorage.getItem('fp-lvl')||1}catch(e){}
+var $=function(i){return document.getElementById(i)},sleep=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
+
+/* ---------- sound ---------- */
+function tone(f,d,type,v,delay,to){
+  if(!sound)return;
+  try{
+    ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    var t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();
+    o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+    if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
+    g.gain.setValueAtTime(v||.18,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02);
+  }catch(e){}
+}
+var sfx={
+  swap:function(){tone(320,.09,'triangle',.15,0,480)},
+  bad:function(){tone(180,.2,'sawtooth',.1,0,100)},
+  pop:function(c){var n=SC[Math.min(c-1,SC.length-1)];tone(n,.22,'triangle',.2);tone(n*2,.12,'sine',.08,.02)},
+  hammer:function(){tone(200,.15,'square',.12,0,60)},
+  win:function(){[523,659,784,1047,1319].forEach(function(n,i){tone(n,.3,'triangle',.2,i*.1)})},
+  lose:function(){[392,330,262,196].forEach(function(n,i){tone(n,.3,'sawtooth',.1,i*.15)})},
+  tap:function(){tone(700,.05,'sine',.1)}
+};
+
+/* ---------- board helpers ---------- */
+function place(t,r,c){t.el.style.transform='translate('+c*100+'%,'+r*100+'%)'}
+function mk(type,r,c){
+  var el=document.createElement('div');el.className='t';el.innerHTML='<div class="f">'+F[type]+'</div>';
+  var t={t:type,el:el,id:++id};el.__t=t;board.appendChild(el);place(t,r,c);return t;
+}
+function layout(){for(var r=0;r<S;r++)for(var c=0;c<S;c++)if(grid[r][c])place(grid[r][c],r,c)}
+function find(){
+  var m={},out=[],r,c,k,n;
+  function run(cells){
+    var i=0;
+    while(i<cells.length){
+      var j=i;while(j+1<cells.length&&grid[cells[j+1][0]][cells[j+1][1]].t===grid[cells[i][0]][cells[i][1]].t)j++;
+      if(j-i>=2)for(k=i;k<=j;k++){var key=cells[k][0]*S+cells[k][1];if(!m[key]){m[key]=1;out.push(cells[k])}}
+      i=j+1;
+    }
+  }
+  for(r=0;r<S;r++){n=[];for(c=0;c<S;c++){if(!grid[r][c])return out;n.push([r,c])}run(n)}
+  for(c=0;c<S;c++){n=[];for(r=0;r<S;r++)n.push([r,c]);run(n)}
+  return out;
+}
+function swapCells(a,b){var t=grid[a[0]][a[1]];grid[a[0]][a[1]]=grid[b[0]][b[1]];grid[b[0]][b[1]]=t}
+function hasMove(){
+  for(var r=0;r<S;r++)for(var c=0;c<S;c++)for(var d=0;d<2;d++){
+    var r2=r+(d?1:0),c2=c+(d?0:1);if(r2>=S||c2>=S)continue;
+    swapCells([r,c],[r2,c2]);var ok=find().length>0;swapCells([r,c],[r2,c2]);
+    if(ok)return [[r,c],[r2,c2]];
+  }
+  return null;
+}
+function at(el){for(var r=0;r<S;r++)for(var c=0;c<S;c++)if(grid[r][c]&&grid[r][c].el===el)return [r,c];return null}
+function rnd(){return Math.floor(Math.random()*types)}
+
+/* ---------- level setup ---------- */
+function setup(n){
+  lvl=n;score=0;moves=Math.max(15,25-Math.floor(n/2));target=700+n*220;hammer=3;
+  types=n<3?4:n<7?5:6;sel=null;hamMode=false;board.classList.remove('ham');
+  board.innerHTML='';grid=[];
+  do{
+    board.innerHTML='';grid=[];
+    for(var r=0;r<S;r++){grid.push([]);for(var c=0;c<S;c++){
+      var t;do{t=rnd()}while((c>1&&grid[r][c-1].t===t&&grid[r][c-2].t===t)||(r>1&&grid[r-1][c].t===t&&grid[r-2][c].t===t));
+      grid[r].push(mk(t,r,c));
+    }}
+  }while(!hasMove());
+  hud();busy=false;
+}
+function hud(){
+  $('lv').textContent=lvl;$('sc').textContent=score;$('tg').textContent=target;$('mv').textContent=moves;
+  $('pb').style.width=Math.min(100,score/target*100)+'%';$('hc').textContent=hammer;$('ham').disabled=hammer<=0;
+}
+
+/* ---------- core loop ---------- */
+function floatTxt(txt,r,c){
+  var d=document.createElement('div');d.className='fl';d.textContent=txt;
+  d.style.left=(c+.5)*100/S+'%';d.style.top=(r+.5)*100/S+'%';board.appendChild(d);setTimeout(function(){d.remove()},900);
+}
+function gravity(){
+  for(var c=0;c<S;c++){
+    var w=S-1,r;
+    for(r=S-1;r>=0;r--)if(grid[r][c]){grid[w][c]=grid[r][c];if(w!==r)grid[r][c]=null;w--}
+    var cnt=w+1;
+    for(r=w;r>=0;r--){var t=mk(rnd(),r-cnt-1,c);grid[r][c]=t}
+  }
+  board.offsetWidth;layout();
+}
+function fill(){ // after hammer: grid has nulls
+  gravity();
+}
+async function settle(){
+  var combo=0,m;
+  while(true){
+    m=find();if(!m.length)break;
+    combo++;var pts=m.length*10*combo+(m.length>3?(m.length-3)*20:0);score+=pts;
+    sfx.pop(combo);
+    var mr=0,mc=0;
+    m.forEach(function(p){var t=grid[p[0]][p[1]];t.el.classList.add('pop');mr+=p[0];mc+=p[1];grid[p[0]][p[1]]=null;setTimeout(function(){t.el.remove()},300)});
+    floatTxt('+'+pts+(combo>1?' x'+combo:''),mr/m.length,mc/m.length);
+    hud();await sleep(280);gravity();await sleep(380);
+  }
+}
+async function after(){
+  if(score>=target){return win()}
+  if(moves<=0){return lose()}
+  if(!hasMove()){await reshuffle()}
+  busy=false;
+}
+async function reshuffle(){
+  floatTxt('Shuffle!',3,3);var all=[],tries=0;
+  grid.forEach(function(row){row.forEach(function(t){all.push(t)})});
+  do{
+    all.sort(function(){return Math.random()-.5});
+    for(var i=0;i<all.length;i++)grid[Math.floor(i/S)][i%S]=all[i];
+    tries++;
+  }while((find().length||!hasMove())&&tries<80);
+  layout();tone(400,.3,'sine',.12,0,800);await sleep(450);
+}
+async function trySwap(a,b){
+  if(busy)return;busy=true;clearSel();
+  swapCells(a,b);layout();sfx.swap();await sleep(260);
+  if(!find().length){
+    swapCells(a,b);layout();sfx.bad();
+    [a,b].forEach(function(p){var e=grid[p[0]][p[1]].el;e.classList.add('shake');setTimeout(function(){e.classList.remove('shake')},300)});
+    await sleep(280);busy=false;return;
+  }
+  moves--;hud();await settle();await after();
+}
+function clearSel(){if(sel){sel.el.classList.remove('sel');sel=null}}
+function adj(a,b){return Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])===1}
+
+/* ---------- input ---------- */
+board.addEventListener('pointerdown',function(e){
+  var el=e.target.closest('.t');if(!el||busy)return;
+  start={x:e.clientX,y:e.clientY,el:el};
+});
+board.addEventListener('pointermove',function(e){
+  if(!start||busy)return;
+  var dx=e.clientX-start.x,dy=e.clientY-start.y;
+  if(Math.hypot(dx,dy)<board.clientWidth/S*.35||hamMode)return;
+  var a=at(start.el),b=Math.abs(dx)>Math.abs(dy)?[a[0],a[1]+(dx>0?1:-1)]:[a[0]+(dy>0?1:-1),a[1]];
+  start=null;if(b[0]<0||b[1]<0||b[0]>=S||b[1]>=S)return;trySwap(a,b);
+});
+board.addEventListener('pointerup',async function(){
+  if(!start||busy){start=null;return}
+  var el=start.el;start=null;var p=at(el);if(!p)return;
+  if(hamMode){
+    busy=true;hamMode=false;board.classList.remove('ham');hammer--;sfx.hammer();
+    var t=grid[p[0]][p[1]];t.el.classList.add('pop');grid[p[0]][p[1]]=null;setTimeout(function(){t.el.remove()},300);
+    score+=20;hud();await sleep(280);fill();await sleep(380);await settle();hud();await after();return;
+  }
+  if(sel){
+    var q=at(sel.el);
+    if(sel.el===el){clearSel();return}
+    if(adj(p,q)){trySwap(q,p);return}
+    clearSel();
+  }
+  sel=el.__t;el.classList.add('sel');sfx.tap();
+});
+
+/* ---------- buttons ---------- */
+$('hint').onclick=function(){
+  if(busy)return;var h=hasMove();if(!h)return;
+  h.forEach(function(p){var e=grid[p[0]][p[1]].el;e.classList.add('hint');setTimeout(function(){e.classList.remove('hint')},1600)});
+  tone(880,.12,'sine',.12);
+};
+$('ham').onclick=function(){
+  if(busy||hammer<=0)return;hamMode=!hamMode;board.classList.toggle('ham',hamMode);clearSel();sfx.tap();
+};
+$('snd').onclick=function(){sound=!sound;this.textContent=sound?'🔊':'🔇';this.setAttribute('aria-pressed',sound)};
+$('menu').onclick=function(){busy=true;menu()};
+
+/* ---------- screens ---------- */
+function show(html){card.innerHTML=html;ov.classList.add('on')}
+function hide(){ov.classList.remove('on')}
+function menu(){
+  var h='<h2>🍓 Fruit Pop</h2><p>Swap fruits to match 3 or more. Reach the target score before your moves run out!</p><div class="lv">';
+  for(var i=1;i<=unlocked;i++)h+='<button data-l="'+i+'">'+i+'</button>';
+  h+='</div><button class="b go" data-l="'+unlocked+'">Play level '+unlocked+'</button>';
+  show(h);
+}
+function win(){
+  var left=moves/Math.max(15,25-Math.floor(lvl/2)),st=left>=.4?3:left>=.15?2:1;
+  if(lvl>=unlocked){unlocked=lvl+1;try{localStorage.setItem('fp-lvl',unlocked)}catch(e){}}
+  sfx.win();var s='';for(var i=0;i<3;i++)s+=i<st?'<span style="animation-delay:'+(.2+i*.25)+'s">⭐</span>':'<s>⭐</s>';
+  show('<h2>Shaandaar! 🎉</h2><div class="stars">'+s+'</div><p>Score '+score+' · '+moves+' moves left</p><button class="b go" data-l="'+(lvl+1)+'">Next level</button><button class="b" data-l="'+lvl+'">Play again</button>');
+}
+function lose(){
+  sfx.lose();
+  show('<h2>Moves khatam 😢</h2><p>Score '+score+' / '+target+'</p><button class="b go" data-l="'+lvl+'">Try again</button><button class="b" data-m="1">Menu</button>');
+}
+ov.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.m){menu();return}
+  if(b.dataset.l){hide();setup(+b.dataset.l);sfx.tap()}
+});
+document.addEventListener('visibilitychange',function(){if(ac&&document.hidden)try{ac.suspend()}catch(e){}});
+setup(unlocked);busy=true;menu();
+})();
+</script>
+</body>
+</html>
